@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>pedal-macos-tts</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E2340"/>
+      <stop offset="100%" stop-color="#111428"/>
+    </linearGradient>
+  </defs>
+
+  <!-- App icon tile -->
+  <rect x="16" y="16" width="480" height="480" rx="104" fill="url(#bg)"/>
+
+  <!-- Speech bubble -->
+  <path
+    d="M160 104 H352 A64 64 0 0 1 416 168 V280 A64 64 0 0 1 352 344 H222 L144 404 A14 14 0 0 1 122 392 L134 340 A64 64 0 0 1 96 280 V168 A64 64 0 0 1 160 104 Z"
+    fill="#F8FAFC"
+  />
+
+  <!-- Voice waveform bars -->
+  <g fill="#E8503A">
+    <rect x="138" y="196" width="28" height="56" rx="14"/>
+    <rect x="190" y="166" width="28" height="116" rx="14"/>
+    <rect x="242" y="146" width="28" height="156" rx="14"/>
+    <rect x="294" y="166" width="28" height="116" rx="14"/>
+    <rect x="346" y="196" width="28" height="56" rx="14"/>
+  </g>
+</svg>
