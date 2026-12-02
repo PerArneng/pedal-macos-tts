@@ -18,6 +18,10 @@ public struct LocalFileSystem: FileSystem {
         try data.write(to: url, options: .atomic)
     }
 
+    public func setExecutable(_ url: URL) throws {
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+    }
+
     public func remove(_ url: URL) throws {
         try FileManager.default.removeItem(at: url)
     }

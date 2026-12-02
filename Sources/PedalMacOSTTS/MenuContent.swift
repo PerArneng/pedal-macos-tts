@@ -31,6 +31,12 @@ struct MenuContent: View {
 
         Divider()
 
+        Button("Live View") {
+            openWindow(id: LiveView.windowID)
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        .keyboardShortcut("l")
+
         Button("Settings…") {
             openWindow(id: SettingsView.windowID)
             NSApp.activate(ignoringOtherApps: true)

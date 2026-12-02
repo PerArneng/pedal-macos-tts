@@ -57,6 +57,21 @@ struct SettingsView: View {
                             .frame(width: 48, alignment: .trailing)
                     }
                 }
+                LabeledContent("Queue delay") {
+                    HStack {
+                        Slider(
+                            value: Binding(
+                                get: { engine.settings.queueDelay },
+                                set: { delay in Task { await engine.setQueueDelay(delay) } }
+                            ),
+                            in: SpeechSettings.queueDelayRange,
+                            step: 0.1
+                        )
+                        Text(String(format: "%.1f s", engine.settings.queueDelay))
+                            .monospacedDigit()
+                            .frame(width: 48, alignment: .trailing)
+                    }
+                }
                 HStack {
                     TextField("Text to try", text: $testText)
                     Button("Test Voice") { Task { await engine.speak(testText) } }
@@ -70,37 +85,55 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Claude Code skill") {
-                LabeledContent("Status") {
-                    Label(engine.skillStatus.title, systemImage: skillSymbol)
-                        .foregroundStyle(engine.skillStatus == .upToDate ? .green : .primary)
-                }
-                LabeledContent("Location") {
-                    Text(engine.skillDirectory.path.replacingOccurrences(
-                        of: FileManager.default.homeDirectoryForCurrentUser.path, with: "~"))
-                        .font(.system(.caption, design: .monospaced))
-                        .textSelection(.enabled)
+            Section("Agent skills") {
+                ForEach(engine.skillTargets) { target in
+                    let status = engine.skillStatus(for: target)
+                    let directory = engine.skillDirectory(for: target)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text(target.displayName)
+                                .font(.subheadline.weight(.semibold))
+                            Spacer()
+                            Label(status.title, systemImage: skillSymbol(for: status))
+                                .font(.caption)
+                                .foregroundStyle(status == .upToDate ? .green : .secondary)
+                        }
+                        Text(directory.path.replacingOccurrences(
+                            of: FileManager.default.homeDirectoryForCurrentUser.path, with: "~"))
+                            .font(.system(.caption, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                        HStack {
+                            switch status {
+                            case .notInstalled, .error:
+                                Button("Install") { engine.installSkill(for: target) }
+                            case .differs:
+                                Button("Update") { engine.installSkill(for: target) }
+                            case .upToDate:
+                                EmptyView()
+                            }
+                            if status.isInstalled {
+                                Button("Uninstall") { engine.uninstallSkill(for: target) }
+                                Button("Reveal") {
+                                    NSWorkspace.shared.activateFileViewerSelecting(
+                                        [directory.appendingPathComponent("SKILL.md")])
+                                }
+                            }
+                        }
+                        .controlSize(.small)
+                    }
+                    .padding(.vertical, 2)
                 }
                 HStack {
-                    switch engine.skillStatus {
-                    case .notInstalled, .error:
-                        Button("Install Skill") { engine.installSkill() }
-                    case .differs:
-                        Button("Update Skill") { engine.installSkill() }
-                    case .upToDate:
-                        EmptyView()
-                    }
-                    if engine.skillStatus.isInstalled {
-                        Button("Uninstall Skill") { engine.uninstallSkill() }
-                        Button("Reveal in Finder") {
-                            NSWorkspace.shared.activateFileViewerSelecting(
-                                [engine.skillDirectory.appendingPathComponent("SKILL.md")])
+                    Button("Install / Update All") {
+                        for target in engine.skillTargets {
+                            engine.installSkill(for: target)
                         }
                     }
                     Spacer()
                     Button("Recheck") { engine.refreshSkillStatus() }
                 }
-                Text("Teaches Claude Code when and how to speak through this server. It includes the port, so changing the port asks for an update. Compared by MD5 with the bundled version.")
+                Text("Installs SKILL.md and scripts/speak.py for each agent with the current UDP port. Compared by MD5 with the bundled version.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -123,8 +156,8 @@ struct SettingsView: View {
         }
     }
 
-    private var skillSymbol: String {
-        switch engine.skillStatus {
+    private func skillSymbol(for status: SkillStatus) -> String {
+        switch status {
         case .upToDate: "checkmark.circle.fill"
         case .differs: "arrow.triangle.2.circlepath.circle"
         case .notInstalled: "circle.dashed"

@@ -18,9 +18,19 @@ struct DefaultSkillInstallerTests {
         #expect(installer.skillDirectory.path == "/home/me/.claude/skills/pedal-macos-tts")
     }
 
-    @Test func installWritesTheRenderedSkill() throws {
+    @Test func installWritesTheRenderedSkillAndExecutableScript() throws {
         try installer.install(port: 7499)
         #expect(fileSystem.text(at: "/home/me/.claude/skills/pedal-macos-tts/SKILL.md") == PedalMacOSTTSSkillRenderer().render(port: 7499))
+        #expect(fileSystem.text(at: "/home/me/.claude/skills/pedal-macos-tts/scripts/speak.py")?.contains("DEFAULT_PORT = 7499") == true)
+        #expect(fileSystem.isExecutable(at: "/home/me/.claude/skills/pedal-macos-tts/scripts/speak.py"))
+        #expect(try installer.status(port: 7499) == .upToDate)
+    }
+
+    @Test func missingOrEditedScriptMakesStatusDiffer() throws {
+        try installer.install(port: 7499)
+        try fileSystem.remove(skills.appendingPathComponent("pedal-macos-tts/scripts/speak.py"))
+        #expect(try installer.status(port: 7499) == .differs)
+        try installer.install(port: 7499)
         #expect(try installer.status(port: 7499) == .upToDate)
     }
 

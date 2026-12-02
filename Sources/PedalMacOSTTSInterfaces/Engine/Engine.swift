@@ -10,21 +10,31 @@ public protocol Engine: AnyObject {
     var skillStatus: SkillStatus { get }
     /// Where the Claude Code skill is installed, `~/.claude/skills/pedal-macos-tts`.
     var skillDirectory: URL { get }
+    /// Supported agent skill targets (Claude Code, Codex, Antigravity CLI).
+    var skillTargets: [SkillTarget] { get }
+    /// Recent spoken TTS entries, newest first, for the Live View.
+    var speechLog: [SpeechLogEntry] { get }
 
     /// Applies the persisted settings at launch (turns the server on if it was on).
     func start() async
     func setEnabled(_ enabled: Bool) async
     func setVoice(_ voiceID: String)
     func setSpeed(_ speed: Double)
+    func setQueueDelay(_ delay: Double) async
     /// Saves the port and, when the server is on, reopens the listener on it.
     func setPort(_ port: UInt16) async
     /// Speaks text with the current settings, as if it had arrived over UDP.
     func speak(_ text: String) async
     func stopSpeaking() async
 
-    /// Compares the installed skill with the bundled one for the current port.
+    /// Compares all installed skills with the bundled version for the current port.
     func refreshSkillStatus()
-    /// Installs the skill, or overwrites a copy that differs.
+    func skillStatus(for target: SkillTarget) -> SkillStatus
+    func skillDirectory(for target: SkillTarget) -> URL
+    /// Installs the skill for a target, or overwrites a copy that differs.
+    func installSkill(for target: SkillTarget)
+    func uninstallSkill(for target: SkillTarget)
+    /// Convenience methods targeting Claude Code.
     func installSkill()
     func uninstallSkill()
 }

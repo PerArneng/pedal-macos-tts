@@ -6,6 +6,7 @@ final class InMemoryFileSystem: FileSystem, @unchecked Sendable {
     private let lock = NSLock()
     private var files: [String: Data] = [:]
     private var folders: Set<String> = []
+    private var executables: Set<String> = []
 
     func fileExists(at url: URL) -> Bool {
         lock.withLock { files[url.standardizedFileURL.path] != nil || folders.contains(url.standardizedFileURL.path) }
@@ -29,13 +30,27 @@ final class InMemoryFileSystem: FileSystem, @unchecked Sendable {
         }
     }
 
+    func setExecutable(_ url: URL) throws {
+        let path = url.standardizedFileURL.path
+        try lock.withLock {
+            guard files[path] != nil else { throw CocoaError(.fileNoSuchFile) }
+            executables.insert(path)
+        }
+    }
+
+    func isExecutable(at path: String) -> Bool {
+        lock.withLock { executables.contains(path) }
+    }
+
     func remove(_ url: URL) throws {
         let path = url.standardizedFileURL.path
         try lock.withLock {
             guard files[path] != nil || folders.contains(path) else { throw CocoaError(.fileNoSuchFile) }
             files[path] = nil
+            executables.remove(path)
             folders.remove(path)
             files = files.filter { !$0.key.hasPrefix(path + "/") }
+            executables = executables.filter { !$0.hasPrefix(path + "/") }
             folders = folders.filter { !$0.hasPrefix(path + "/") }
         }
     }

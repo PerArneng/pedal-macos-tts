@@ -13,6 +13,11 @@ struct PedalMacOSTTSApp: App {
                 .accessibilityLabel(container.engine.status.title)
         }
 
+        Window("Live View", id: LiveView.windowID) {
+            LiveView(engine: container.engine)
+        }
+        .defaultSize(width: 620, height: 420)
+
         Window("Pedal macOS TTS Settings", id: SettingsView.windowID) {
             SettingsView(engine: container.engine)
         }
